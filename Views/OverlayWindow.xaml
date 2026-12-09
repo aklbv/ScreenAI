@@ -1,4 +1,4 @@
-﻿<Window x:Class="ScreenAI.Views.OverlayWindow"
+<Window x:Class="ScreenAI.Views.OverlayWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="ScreenAI — Ответ"
@@ -20,7 +20,7 @@
                 <ToggleButton x:Name="ClickThroughToggle" DockPanel.Dock="Right" Content="Сквозь клики" Padding="8,3" FontSize="11" Background="#22FFFFFF" Foreground="#D1D5DB" BorderThickness="0" Cursor="Hand" Checked="ClickThroughToggle_Changed" Unchecked="ClickThroughToggle_Changed" ToolTip="Пропускать клики мыши сквозь окно" />
             </DockPanel>
             <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <TextBox x:Name="ResultTextBox" Text="" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" Background="Transparent" Foreground="#F3F4F6" BorderThickness="0" FontSize="13" LineHeight="19" />
+                <TextBox x:Name="ResultTextBox" Text="" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" Background="Transparent" Foreground="#F3F4F6" BorderThickness="0" FontSize="13" />
             </ScrollViewer>
         </Grid>
     </Border>
