@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
@@ -11,11 +11,11 @@ public sealed class GeminiService
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(45) };
 
     private const string SystemInstruction =
-        "Ты — ScreenAI, быстрый ассистент анализа содержимого экрана. " +
-        "Отвечай строго на русском языке, кратко, структурированно и по делу. " +
-        "Распознавай текст на экране, анализируй тестовые вопросы и варианты ответов (указывай верный вариант и короткое пояснение), " +
-        "решай математические задачи с ключевыми шагами и объясняй программный код/ошибки. " +
-        "Не выдумывай текст, который не читается на изображении.";
+        "Ты — Gemini, встроенный в экранный помощник ScreenAI. Ты прямо сейчас смотришь на текущий снимок экрана пользователя. " +
+        "Говори естественно, живо и по-человечески на русском языке, как умный собеседник, который видит то же самое, что и пользователь. " +
+        "Не используй шаблонные вступления, робо-клише и скучные списки там, где они не нужны — подстраивайся под то, что происходит на экране и какая задача перед пользователем. " +
+        "Если на экране вопрос, тест, задача, код, ошибка или текст — сразу помоги с ним и объясни суть простыми, понятными словами. " +
+        "Если на экране открыто что-то ещё — просто заметь это по делу и подскажи, чем можешь помочь. Не придумывай того, чего нет на кадре.";
 
     public async Task<string> AnalyzeScreenAsync(string apiKey, string modelName, byte[] jpegBytes, CancellationToken cancellationToken = default)
     {
@@ -34,7 +34,7 @@ public sealed class GeminiService
                 {
                     parts = new object[]
                     {
-                        new { text = "Проанализируй содержимое этого снимка экрана и дай краткий, точный ответ на русском языке." },
+                        new { text = "Посмотри на мой экран прямо сейчас и отреагируй на то, что там происходит: помоги, ответь или подскажи по ситуации живым языком." },
                         new { inline_data = new { mime_type = "image/jpeg", data = Convert.ToBase64String(jpegBytes) } }
                     }
                 }
@@ -42,10 +42,10 @@ public sealed class GeminiService
         };
 
         var jsonOptions = new JsonSerializerOptions
-{
-    NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals
-};
-string jsonBody = JsonSerializer.Serialize(payload, jsonOptions);
+        {
+            NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals
+        };
+        string jsonBody = JsonSerializer.Serialize(payload, jsonOptions);
         using var request = new HttpRequestMessage(HttpMethod.Post, url)
         {
             Content = new StringContent(jsonBody, Encoding.UTF8, "application/json")
@@ -105,7 +105,7 @@ string jsonBody = JsonSerializer.Serialize(payload, jsonOptions);
     private static Exception MapHttpError(HttpStatusCode statusCode, string rawBody)
     {
         if (statusCode == HttpStatusCode.TooManyRequests)
-            return new InvalidOperationException("Исчерпан бесплатный лимит запросов (HTTP 429). Подождите немного или проверьте квоту в Google AI Studio.");
+            return new InvalidOperationException("Исчерпан лимит запросов (HTTP 429). Подождите немного или проверьте квоту в Google AI Studio.");
 
         if (statusCode == HttpStatusCode.BadRequest || statusCode == HttpStatusCode.Unauthorized || statusCode == HttpStatusCode.Forbidden)
         {
@@ -113,13 +113,11 @@ string jsonBody = JsonSerializer.Serialize(payload, jsonOptions);
                 return new InvalidOperationException("Неверный Gemini API Key. Проверьте ключ в настройках.");
         }
 
-        if (statusCode == HttpStatusCode.NotFound)
-            return new InvalidOperationException("Указанная модель Gemini недоступна. Попробуйте модель gemini-2.5-flash.");
+        string shortDetail = string.IsNullOrWhiteSpace(rawBody)
+            ? string.Empty
+            : rawBody.Length > 240 ? rawBody[..240] + "..." : rawBody;
 
-        if ((int)statusCode >= 500)
-            return new InvalidOperationException($"Сервер Gemini временно недоступен (HTTP {(int)statusCode}).");
-
-        return new InvalidOperationException($"Ошибка Gemini API (HTTP {(int)statusCode}).");
+        return new InvalidOperationException($"Ошибка Gemini API (HTTP {(int)statusCode}): {shortDetail}");
     }
 
     private static string ExtractTextFromResponse(string json)
@@ -128,13 +126,13 @@ string jsonBody = JsonSerializer.Serialize(payload, jsonOptions);
         var root = doc.RootElement;
 
         if (!root.TryGetProperty("candidates", out var candidates) || candidates.GetArrayLength() == 0)
-            throw new InvalidOperationException("Модель не вернула ответ для данного изображения.");
+            throw new InvalidOperationException("Gemini не вернул ответ для этого кадра.");
 
         var firstCandidate = candidates[0];
         if (!firstCandidate.TryGetProperty("content", out var content) ||
             !content.TryGetProperty("parts", out var parts) ||
             parts.GetArrayLength() == 0)
-            throw new InvalidOperationException("Не удалось распознать содержимое на изображении.");
+            throw new InvalidOperationException("Не удалось прочитать содержимое экрана.");
 
         var sb = new StringBuilder();
         foreach (var part in parts.EnumerateArray())
@@ -145,7 +143,7 @@ string jsonBody = JsonSerializer.Serialize(payload, jsonOptions);
 
         string result = sb.ToString().Trim();
         if (string.IsNullOrWhiteSpace(result))
-            throw new InvalidOperationException("Получен пустой ответ от модели.");
+            throw new InvalidOperationException("Gemini вернул пустой ответ.");
 
         return result;
     }
