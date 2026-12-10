@@ -1,4 +1,4 @@
-﻿[Setup]
+[Setup]
 AppName=ScreenAI
 AppVersion=1.0.0
 AppPublisher=ScreenAI
