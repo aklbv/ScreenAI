@@ -39,7 +39,7 @@ public class ScreenCaptureService
 
     private const uint MONITORINFOF_PRIMARY = 1;
 
-    public List<MonitorInfo> GetMonitors()
+    public static List<MonitorInfo> GetMonitors()
     {
         var result = new List<MonitorInfo>();
         int index = 0;
@@ -50,18 +50,18 @@ public class ScreenCaptureService
             if (GetMonitorInfo(hMon, ref info))
             {
                 bool isPrimary = (info.dwFlags & MONITORINFOF_PRIMARY) != 0;
+                int x = info.rcMonitor.Left;
+                int y = info.rcMonitor.Top;
                 int width = Math.Max(1, info.rcMonitor.Right - info.rcMonitor.Left);
                 int height = Math.Max(1, info.rcMonitor.Bottom - info.rcMonitor.Top);
                 string title = isPrimary ? $"Экран {index + 1} (Основной)" : $"Экран {index + 1}";
+
                 result.Add(new MonitorInfo
                 {
                     Index = index,
-                    Name = title,
-                    Left = info.rcMonitor.Left,
-                    Top = info.rcMonitor.Top,
-                    Width = width,
-                    Height = height,
-                    IsPrimary = isPrimary
+                    DeviceName = info.szDevice,
+                    DisplayName = title,
+                    Bounds = new Rectangle(x, y, width, height)
                 });
                 index++;
             }
@@ -75,12 +75,9 @@ public class ScreenCaptureService
             result.Add(new MonitorInfo
             {
                 Index = 0,
-                Name = "Экран 1 (Основной)",
-                Left = 0,
-                Top = 0,
-                Width = w,
-                Height = h,
-                IsPrimary = true
+                DeviceName = "DISPLAY1",
+                DisplayName = "Экран 1 (Основной)",
+                Bounds = new Rectangle(0, 0, w, h)
             });
         }
 
@@ -92,10 +89,10 @@ public class ScreenCaptureService
         var monitors = GetMonitors();
         var monitor = monitors.FirstOrDefault(m => m.Index == monitorIndex) ?? monitors.First();
 
-        int left = monitor.Left;
-        int top = monitor.Top;
-        int width = Math.Max(1, monitor.Width);
-        int height = Math.Max(1, monitor.Height);
+        int left = monitor.Bounds.Left;
+        int top = monitor.Bounds.Top;
+        int width = Math.Max(1, monitor.Bounds.Width);
+        int height = Math.Max(1, monitor.Bounds.Height);
 
         using var bitmap = new Bitmap(width, height, PixelFormat.Format32bppArgb);
         using (var graphics = Graphics.FromImage(bitmap))
