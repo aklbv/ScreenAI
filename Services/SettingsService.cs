@@ -1,7 +1,8 @@
-﻿using System.IO;
+using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.Win32;
 using ScreenAI.Models;
 
@@ -34,7 +35,11 @@ public sealed class SettingsService
         try
         {
             string json = File.ReadAllText(_configPath, Encoding.UTF8);
-            return JsonSerializer.Deserialize<AppSettings>(json) ?? new AppSettings();
+            var options = new JsonSerializerOptions
+            {
+                NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals
+            };
+            return JsonSerializer.Deserialize<AppSettings>(json, options) ?? new AppSettings();
         }
         catch
         {
@@ -44,7 +49,12 @@ public sealed class SettingsService
 
     public void Save(AppSettings settings)
     {
-        string json = JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true });
+        var options = new JsonSerializerOptions
+        {
+            WriteIndented = true,
+            NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals
+        };
+        string json = JsonSerializer.Serialize(settings, options);
         File.WriteAllText(_configPath, json, Encoding.UTF8);
         SyncStartupRegistry(settings.RunOnStartup);
     }
