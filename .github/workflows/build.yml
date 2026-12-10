@@ -20,7 +20,11 @@ jobs:
       - name: Install Inno Setup and compile ScreenAI_Setup.exe
         run: |
           choco install innosetup -y
-          "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" Installer\ScreenAI.iss
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            $iscc = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
+          }
+          & $iscc "Installer\ScreenAI.iss"
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
