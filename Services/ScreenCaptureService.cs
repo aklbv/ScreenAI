@@ -3,10 +3,9 @@ using System.Drawing.Imaging;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
+using ScreenAI.Models;
 
 namespace ScreenAI.Services;
-
-public record MonitorInfo(string Name, int Left, int Top, int Width, int Height, bool IsPrimary);
 
 public class ScreenCaptureService
 {
@@ -43,7 +42,7 @@ public class ScreenCaptureService
     public List<MonitorInfo> GetMonitors()
     {
         var result = new List<MonitorInfo>();
-        int index = 1;
+        int index = 0;
 
         EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (IntPtr hMon, IntPtr _, ref RECT _, IntPtr _) =>
         {
@@ -53,8 +52,17 @@ public class ScreenCaptureService
                 bool isPrimary = (info.dwFlags & MONITORINFOF_PRIMARY) != 0;
                 int width = Math.Max(1, info.rcMonitor.Right - info.rcMonitor.Left);
                 int height = Math.Max(1, info.rcMonitor.Bottom - info.rcMonitor.Top);
-                string title = isPrimary ? $"Экран {index} (Основной)" : $"Экран {index}";
-                result.Add(new MonitorInfo(title, info.rcMonitor.Left, info.rcMonitor.Top, width, height, isPrimary));
+                string title = isPrimary ? $"Экран {index + 1} (Основной)" : $"Экран {index + 1}";
+                result.Add(new MonitorInfo
+                {
+                    Index = index,
+                    Name = title,
+                    Left = info.rcMonitor.Left,
+                    Top = info.rcMonitor.Top,
+                    Width = width,
+                    Height = height,
+                    IsPrimary = isPrimary
+                });
                 index++;
             }
             return true;
@@ -64,33 +72,30 @@ public class ScreenCaptureService
         {
             int w = Math.Max(1, (int)Math.Round(SystemParameters.PrimaryScreenWidth));
             int h = Math.Max(1, (int)Math.Round(SystemParameters.PrimaryScreenHeight));
-            result.Add(new MonitorInfo("Экран 1 (Основной)", 0, 0, w, h, true));
+            result.Add(new MonitorInfo
+            {
+                Index = 0,
+                Name = "Экран 1 (Основной)",
+                Left = 0,
+                Top = 0,
+                Width = w,
+                Height = h,
+                IsPrimary = true
+            });
         }
 
         return result;
     }
 
-    public byte[] CaptureJpegBytes(MonitorInfo? monitor = null, long quality = 80L)
+    public byte[] CaptureJpegBytes(int monitorIndex = 0, long quality = 80L)
     {
-        int left;
-        int top;
-        int width;
-        int height;
+        var monitors = GetMonitors();
+        var monitor = monitors.FirstOrDefault(m => m.Index == monitorIndex) ?? monitors.First();
 
-        if (monitor is not null)
-        {
-            left = monitor.Left;
-            top = monitor.Top;
-            width = Math.Max(1, monitor.Width);
-            height = Math.Max(1, monitor.Height);
-        }
-        else
-        {
-            left = 0;
-            top = 0;
-            width = Math.Max(1, (int)Math.Round(SystemParameters.PrimaryScreenWidth));
-            height = Math.Max(1, (int)Math.Round(SystemParameters.PrimaryScreenHeight));
-        }
+        int left = monitor.Left;
+        int top = monitor.Top;
+        int width = Math.Max(1, monitor.Width);
+        int height = Math.Max(1, monitor.Height);
 
         using var bitmap = new Bitmap(width, height, PixelFormat.Format32bppArgb);
         using (var graphics = Graphics.FromImage(bitmap))
