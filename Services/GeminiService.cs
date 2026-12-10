@@ -2,6 +2,7 @@
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace ScreenAI.Services;
 
@@ -40,7 +41,11 @@ public sealed class GeminiService
             }
         };
 
-        string jsonBody = JsonSerializer.Serialize(payload);
+        var jsonOptions = new JsonSerializerOptions
+{
+    NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals
+};
+string jsonBody = JsonSerializer.Serialize(payload, jsonOptions);
         using var request = new HttpRequestMessage(HttpMethod.Post, url)
         {
             Content = new StringContent(jsonBody, Encoding.UTF8, "application/json")
